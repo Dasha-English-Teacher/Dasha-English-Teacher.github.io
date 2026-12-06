@@ -267,6 +267,12 @@ Open **Programs → Edit → Add module**. Give the module a title, optional des
 - **Unpublish** hides the module and its lessons. **Remove module** moves its lessons to **Ungrouped lessons**, where their own publication settings apply. Move or unpublish individual lessons first if they should stay hidden.
 - Students open modules from the program page. Ungrouped lessons stay on the program page. Programs without modules open directly to their lessons.
 
+### Show descriptions to students
+
+**My programs** shows the program description below its title. Module descriptions appear on the program’s module cards and at the top of each module page. A lesson description appears below its title in the list once the lesson is available. Blank descriptions leave no space, and **Student view** uses the same layout.
+
+To add a lesson description, open **Programs → Edit**, open the lesson’s **Edit** dialog, and enter a short summary in **Description**. Use **Student view** to check it in the lesson list. Upcoming lessons show their release information until they open.
+
 ### Open lessons for individual students
 
 1. Open **Students → Student → Programs and homework → Manage access**. New and existing enrollments start with **Full access**. Students receive published lessons as they become available.

@@ -768,16 +768,20 @@ function materialMoveDialog(tree, lesson, mat) { // a section
 }
 
 function lessonDialog(course, lesson = null, module = null) {
+  const originalDescription = (lesson?.description || '').replace(/\r\n?/g, '\n');
   const m = openModal({
     title: lesson ? 'Edit lesson' : module ? `New lesson in ${module.title}` : 'New lesson',
     body: html`<form class="form" data-submit="save">
       <label>Title<input name="title" value="${lesson?.title || ''}" required maxlength="200" placeholder="For example: Talking about plans"></label>
-      <label>Description <span class="opt">optional</span><textarea name="description" rows="2" maxlength="1000">${lesson?.description || ''}</textarea></label>
+      <label>Description <span class="opt">optional</span><textarea name="description" rows="3" maxlength="1000" aria-describedby="lesson-description-hint">
+${originalDescription}</textarea><span class="muted small" id="lesson-description-hint">Students see this below the lesson title before they open it.</span></label>
       <label class="check"><input type="checkbox" name="published" ${!lesson || lesson.published ? 'checked' : ''}> Visible to students (untick to keep it as a draft)</label>
       <div class="row-end"><button class="btn" type="button" data-on="close">Cancel</button><button class="btn btn-primary" type="submit">${lesson ? 'Save' : 'Add lesson'}</button></div></form>`,
     submit: {
       async save(d) {
-        await S.api.saveLesson({ id: lesson?.id, course_id: course.id, title: d.title.trim(), description: d.description.trim(), published: d.published, ...(lesson ? {} : { module_id: module?.id || null, sort: nextSort(course.lessons.filter((l) => (l.module_id || null) === (module?.id || null))) }) });
+        // Leave the stored description alone when editing another lesson field.
+        const description = lesson && d.description === originalDescription ? {} : { description: d.description.trim() };
+        await S.api.saveLesson({ id: lesson?.id, course_id: course.id, title: d.title.trim(), ...description, published: d.published, ...(lesson ? {} : { module_id: module?.id || null, sort: nextSort(course.lessons.filter((l) => (l.module_id || null) === (module?.id || null))) }) });
         m.close(); toast(lesson ? 'Lesson saved' : 'Lesson added'); refresh();
       },
     },
