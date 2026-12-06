@@ -53,6 +53,10 @@ function progressLabel({ done, total }) {
   return `${done} of ${plural(total, 'lesson')} completed — ${pct(done, total)}%`;
 }
 
+function cardDescription(description) {
+  return description?.trim() ? html`<span class="card-description muted small">${description}</span>` : '';
+}
+
 // ---------- My programs (student home) ----------
 export async function programsView() {
   const now = Date.now();
@@ -92,7 +96,7 @@ export async function programsView() {
         const st = catalogs.has(c.id) ? catalogStats(catalogs.get(c.id)) : courseStats(c, idx);
         return html`<li><a class="course-row" href="#program-${c.id}">
           ${tile(c)}
-          <div class="course-main"><h2>${c.title}</h2>${c.level ? html`<span class="muted small">${c.level}</span>` : ''}
+          <div class="course-main"><h2>${c.title}</h2>${cardDescription(c.description)}${c.level ? html`<span class="muted small">${c.level}</span>` : ''}
             <div class="course-progress">${bar(st.done, st.total, `Lessons completed in ${c.title}`)}<span class="small">${progressLabel(st)}</span></div></div>
         </a></li>`;
       })}</ul>` : html`<div class="empty"><h2>No programs yet</h2><p>${teacherName()} will open a program for you soon. Your lessons and exercises will appear here.</p></div>`}`,
@@ -135,6 +139,7 @@ export async function programView({ id, moduleId }) {
     return html`<li data-title="${l.title.toLowerCase()}"><a class="lesson-card ${state ? `is-${state}` : ''}" href="#${preview ? previewRoute(course.id, 'lesson', l.id) : `lesson-${l.id}`}">
       <span class="lesson-tile" aria-hidden="true">${i + 1}</span>
       <span class="lesson-card-main"><span class="tile-label">Lesson ${i + 1}</span><strong>${l.title}</strong>
+        ${cardDescription(l.description)}
         <span class="muted small">${plural(total, 'section')}${started && !finished ? `, ${done} done` : ''}${teacher && !l.published ? ', hidden draft' : ''}</span></span>
       ${finished ? html`<span class="chip chip-good hide-sm">${icon('check')} Completed</span>` : started ? html`<span class="chip chip-fair hide-sm">In progress</span>` : ''}
       <span class="btn btn-sm ${finished ? '' : 'btn-primary'} lesson-open">${finished ? 'Review' : started ? 'Continue' : 'Open lesson'}${icon('next')}</span>
@@ -145,7 +150,7 @@ export async function programView({ id, moduleId }) {
     title: heading.title,
     html: html`
       <nav class="crumbs"><a href="#programs">${teacher ? 'Programs' : 'My programs'}</a>${module ? html` <a href="#program-${course.id}">${course.title}</a>` : ''}</nav>
-      <div class="page-head with-tile">${tile(heading, 'tile-lg')}<div><h1>${heading.title}</h1>${heading.description ? html`<p class="lede">${heading.description}</p>` : ''}</div></div>
+      <div class="page-head with-tile">${tile(heading, 'tile-lg')}<div><h1>${heading.title}</h1>${heading.description?.trim() ? html`<p class="lede page-description">${heading.description}</p>` : ''}</div></div>
       ${preview ? html`<div class="notice">
         <p>Student view. Story choices are saved in this browser. <a href="#edit-program-${course.id}">Edit this program</a></p>
         <button class="btn btn-sm" data-on="reset-story-preview">Reset story preview</button>
@@ -156,7 +161,7 @@ export async function programView({ id, moduleId }) {
         const stats = catalogStats(rows);
         return html`<li><a class="course-row module-card" href="#module-${m.id}">
           ${tile(m)}<div class="course-main"><h2>${m.title}</h2>
-          ${m.description ? html`<p class="muted small">${m.description}</p>` : ''}
+          ${cardDescription(m.description)}
           <span class="small">${plural(stats.total, 'assigned lesson')}</span>
           <div class="course-progress">${bar(stats.done, stats.total, `Lessons completed in ${m.title}`)}<span class="small">${progressLabel(stats)}</span></div></div>
         </a></li>`;

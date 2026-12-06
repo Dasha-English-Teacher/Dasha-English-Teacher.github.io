@@ -242,6 +242,8 @@ a.course-row:hover h2 { color: var(--action); }
 .course-main h2 { font-size: var(--fs-lg); margin-bottom: 2px; }
 .course-main h2 a { color: inherit; text-decoration: none; }
 .course-main h2 a:hover { color: var(--action); }
+.card-description { display: block; margin-bottom: 4px; }
+.card-description, .page-description { overflow-wrap: anywhere; }
 
 .lesson-list { border-top: 1px solid var(--rule); }
 .lesson-list li { border-bottom: 1px solid var(--rule); }
