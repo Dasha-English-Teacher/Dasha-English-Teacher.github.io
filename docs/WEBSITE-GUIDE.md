@@ -293,6 +293,16 @@ A lesson used as a prerequisite must have its dependent release rules changed be
 5. Add videos (YouTube, set to *Unlisted*), links or reading text with *Add a section*; reorder with the arrows; press the eye button to see the lesson as a student.
 6. Make sure the students are enrolled in the program (*Students* → the student → programs, or *Invite a student*).
 
+### Add Introduction to the existing Dare lesson
+
+After the Dare exercise files are published from the `miro-exercises` repository, open **Programs → C1 Grammar → Edit**. Find **Dare** and follow these steps once.
+
+1. In that lesson, choose **Add a section → Link or video**. Enter **Introduction** as the section title and paste `https://dashaenglish.com/miro-exercises/Dare/index.html` as the link. Choose **Exercise (opens inside the lesson, results are saved)** and click **Add to lesson**.
+2. Use **Move up** on **Introduction** three times to put it before **Meaning**, **Practice**, and **Production**. The existing section labels stay as they are. The two practice pages are titled **Clarify the meaning** and **Make it work**.
+3. Open **Student view**, then **Dare**. Check that the lesson opens at **Introduction** and that the **Sections** menu shows four sections in order. Open the two graded sections and check that their questions and immediate feedback load.
+
+Add the section to the existing lesson so its three original sections retain their URLs and student results. The text from the four Production tasks appears in **Results** when the student uses the website’s **Finish lesson** action. Previously saved exercise-page drafts were stored only in the browser. Anyone who still needs one should copy it from the old Production page before the exercise update is published.
+
 ### Sections
 - **Exercise**: an HTML file shown inside the lesson. The bottom action saves the current answers or score and advances to the next section.
 - **Video**: YouTube links play inside the lesson; other video links open in a new tab. Done when opened.
