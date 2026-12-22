@@ -1,4 +1,5 @@
 import { prepareExercise } from './exercise-frame.js';
+import { captureDraft, restoreDraft } from './draft-state.js';
 // The lesson room: one lesson on its own full page, like in Edvibe.
 // The section the student is on (an exercise, a video, a text or a link) fills
 // the middle. All sections of the lesson are listed on the right, with
@@ -92,7 +93,7 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
   // An exercise the student started (or started again) and has not finished.
   const openAttempt = (m) => {
     const p = teacher ? null : idx.get(m.id);
-    return m.kind === 'exercise' && p && p.last && p.last.status !== 'completed' ? p.last : null;
+    return p && p.last && p.last.status !== 'completed' ? p.last : null;
   };
 
   // ---------- right column: the list of sections ----------
@@ -147,33 +148,43 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
   let busy = false;
   let attempt;
   let restoredDraft = false;
+  let restoring = false;
   let saving = Promise.resolve();
   let revision = 0;
   let savedRevision = 0;
   let saveTimer;
 
-  const status = (message) => {
+  const status = (message, success = false) => {
     const node = document.getElementById('section-save-status');
-    if (mounted && node) node.textContent = message;
+    if (mounted && node) {
+      node.textContent = message;
+      node.classList.toggle('is-saved', success);
+    }
   };
   const retryMessage = 'Your work could not be saved. Try again before leaving this section.';
 
-  function save(complete = false) {
-    if (teacher || !mat || mat.story?.only || (!complete && revision === savedRevision)) return saving;
+  function save(complete = false, force = false) {
+    if (teacher || !mat || mat.story?.only || (!complete && revision === savedRevision && (!force || attempt || idx.get(mat.id)?.last))) return saving;
     if (!sameAccount()) return Promise.reject(new Error('Sign in again to save your work.'));
     const snap = tracker?.snapshot({ final: complete });
+    const draft = captureDraft(document.getElementById('exercise-frame')?.contentDocument);
+    const answers = (snap?.answers || []).map(({ draft_state, ...answer }) => answer);
+    if (draft) {
+      if (!answers.length) answers.push({ q: 'Draft', a: '', ok: null });
+      answers[0].draft_state = draft;
+    }
     const version = revision;
     const job = saving.catch(() => {}).then(async () => {
       if (!sameAccount()) throw new Error('Sign in again to save your work.');
-      if (!attempt) {
+      if (!attempt || (!complete && attempt.status === 'completed')) {
         const prior = openAttempt(mat);
         attempt = ((restoredDraft || !snap?.interacted) && prior) || await S.api.createAttempt({
           material_id: mat.id, material_title: mat.title, status: 'in_progress',
         });
       }
-      const result = snap?.interacted || (snap && restoredDraft) ? {
-        score: snap.score, max_score: snap.max, first_score: snap.firstScore, first_max: snap.firstMax,
-        revealed: snap.revealed, answers: snap.answers, seconds: snap.seconds,
+      const result = snap?.interacted || (snap && restoredDraft) || draft ? {
+        score: snap?.score ?? null, max_score: snap?.max ?? null, first_score: snap?.firstScore ?? null, first_max: snap?.firstMax ?? null,
+        revealed: snap?.revealed ?? false, answers, seconds: snap?.seconds ?? 0,
       } : {};
       const completion = complete ? { status: 'completed', finished_at: attempt.finished_at || new Date().toISOString() } : {};
       attempt = await S.api.updateAttempt(attempt.id, { ...result, ...completion });
@@ -185,7 +196,7 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
   }
 
   function trackChange(reason) {
-    if (teacher) return;
+    if (teacher || restoring) return;
     revision += 1;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => save().catch(() => status(retryMessage)), reason === 'score' ? 300 : 1800);
@@ -206,6 +217,8 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
     button.textContent = label;
     button.disabled = busy || (mat.kind === 'exercise' && !frameTools)
       || (label === 'Continue my story' && !storyAction?.ready);
+    const draftButton = document.getElementById('section-draft');
+    if (draftButton) draftButton.disabled = busy || (mat.kind === 'exercise' && !frameTools);
   }
 
   const recordingState = (state) => !!document.getElementById('exercise-frame')?.contentDocument?.querySelector('[data-recording-' + state + ']');
@@ -225,7 +238,7 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
           return;
         }
         checked = true;
-        await save(true);
+        await save(false, true);
         return;
       }
       if (mat.story && !mat.decision) {
@@ -252,8 +265,36 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
     }
   }
 
+  async function saveDraft() {
+    if (busy || !mat) return;
+    if (teacher) { status('Preview only: no student draft is saved.'); return; }
+    busy = true;
+    paintAction();
+    try {
+      clearTimeout(saveTimer);
+      if (mat.story?.only) {
+        status('Confirm your story choice separately. No written answers to save in this section.');
+        return;
+      }
+      if (frameTools?.mode === 'external') {
+        status('This exercise is on another website. Save your answers using its own controls.');
+        return;
+      }
+      await save(false, true);
+      status(recordingState('pending') || recordingState('active')
+        ? 'Written draft saved. Your recording is not saved; download or send it separately.'
+        : 'Draft saved. You can return and continue later.', true);
+    } catch {
+      status(retryMessage);
+    } finally {
+      busy = false;
+      paintAction();
+    }
+  }
+
   const pager = () => html`<footer class="sec-foot">
     <p id="section-save-status" class="section-save-status" role="status"></p>
+    <button class="btn section-draft" id="section-draft" data-on="save-draft" ${mat.kind === 'exercise' ? 'disabled' : ''}>Save Draft</button>
     <button class="btn btn-primary" id="section-action" data-on="advance" ${mat.kind === 'exercise' || mat.story ? 'disabled' : ''}>${actionLabel()}</button>
   </footer>`;
 
@@ -431,6 +472,7 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
       </div>`,
     on: {
       advance: () => advanceSection(),
+      'save-draft': () => saveDraft(),
       'finish-lesson': () => finishLesson().catch((e) => toast(e.message || 'Could not finish the lesson', 'error')),
       'open-link'() {
         window.open(mat.url, '_blank', 'noopener');
@@ -484,19 +526,15 @@ async function room({ lessonId, materialId, finish = false, previewId }) {
             return;
           }
           if (!teacher && !restoredDraft) {
-            const answers = openAttempt(mat)?.answers || [];
-            const fields = [...doc.querySelectorAll('textarea, input[type=text], [contenteditable=true]')];
-            for (const field of fields) {
-              const saved = answers.find((answer) => answer.field && answer.field === (field.id || field.name));
-              if (!saved || field.value || (field.isContentEditable && field.textContent)) continue;
-              if (field.isContentEditable) field.textContent = saved.a;
-              else field.value = saved.a;
-              restoredDraft = true;
-            }
+            const previous = idx.get(mat.id)?.last;
+            restoring = true;
+            try { restoredDraft = restoreDraft(doc, previous?.answers || []); }
+            finally { restoring = false; }
           }
           frameTools?.destroy?.();
           frameTools = prepareExercise(doc, frame, () => {
             if (checked && !mat.decision) { checked = false; paintAction(); }
+            trackChange('answers');
           });
           for (const anchor of doc.querySelectorAll('a[href]:not([download])')) {
             if (otherSection(anchor.href)) {

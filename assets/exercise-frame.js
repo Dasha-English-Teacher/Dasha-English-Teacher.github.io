@@ -1,9 +1,27 @@
 // The embedded lesson owns navigation. Standalone exercise controls stay in the file.
+export function isStandaloneAnswerAction(label) {
+  const text = String(label || '').replace(/^[^a-z]+/i, '').trim().replace(/\s*\((?:txt|pdf|docx?)\)$/i, '');
+  return /^(?:download|save|submit|send|export|copy)\s+(?:(?:my|your|the|all)\s+)?answers?[.!]?$/i.test(text) || /^finish lesson[.!]?$/i.test(text);
+}
 export function prepareExercise(doc, frame, onEdit) {
   const declared = doc.body.dataset.lessonMode;
   const check = doc.querySelector('[data-lesson-check], button#check, button#checkAll, button#check-all')
     || [...doc.querySelectorAll('button')].find((button) => /^[✓✔]?\s*check (?:(?:my |all |the )?answers|all|everything)[.!]?$/i.test(button.textContent.trim()));
-  for (const control of doc.querySelectorAll('[data-lesson-standalone]')) control.hidden = true;
+  // Old standalone worksheets can still be opened independently. Inside the
+  // platform, the lesson footer owns saving and submission. Do not hide audio downloads.
+  const hideStandalone = () => {
+    for (const control of doc.querySelectorAll('[data-lesson-standalone], button, input[type=button], input[type=submit], a[download], a[role=button]')) {
+      const label = (control.textContent || control.value || control.getAttribute('aria-label') || '').trim();
+      if (control.hasAttribute('data-lesson-standalone') ||
+          isStandaloneAnswerAction(label)) {
+        control.setAttribute('data-lesson-standalone', '');
+        control.hidden = true;
+      }
+    }
+  };
+  hideStandalone();
+  const controlsObserver = new MutationObserver(hideStandalone);
+  controlsObserver.observe(doc.body, { childList: true, subtree: true });
   if (check && declared !== 'written') {
     check.setAttribute('data-lesson-check', '');
     check.hidden = true;
@@ -50,6 +68,7 @@ export function prepareExercise(doc, frame, onEdit) {
     },
     destroy() {
       observer.disconnect();
+      controlsObserver.disconnect();
       for (const type of ['input', 'change', 'click', 'drop']) doc.removeEventListener(type, edit);
     },
   };
