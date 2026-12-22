@@ -141,3 +141,7 @@ For Advent Part 5 setup and recording instructions, see the [website guide](docs
 [Complete Advent setup and shared finale](docs/WEBSITE-GUIDE.md#complete-advent-parts-17)
 
 For an existing site, follow the [program management deployment steps](docs/WEBSITE-GUIDE.md#deploy-program-management-after-review) to back up the affected tables and run the migration before publishing the website.
+
+### Student drafts
+
+In any lesson section, **Save Draft** saves editable answers without sending the lesson to the teacher. Reopen the section to continue. **Finish lesson** remains the final submission. Older standalone HTML answer-download controls are hidden inside the website. External exercises and story-only decisions retain their own controls; audio recordings are not part of the draft.

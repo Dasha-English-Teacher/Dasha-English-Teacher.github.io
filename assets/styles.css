@@ -855,3 +855,12 @@ input.is-readonly { background: var(--paper); color: var(--ink-2); }
   .ed-materials { margin-left: 0; }
   .access-program-actions { justify-content: flex-end; }
 }
+
+/* Keep the draft separate from the primary next/finish action. */
+.sec-foot .section-draft { margin-bottom: 8px; }
+.section-save-status.is-saved { color: var(--ok); }
+@media (min-width: 480px) {
+  .sec-foot:has(.section-draft) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sec-foot:has(.section-draft) .section-save-status { grid-column: 1 / -1; }
+  .sec-foot .section-draft { margin-bottom: 0; }
+}

@@ -142,7 +142,10 @@ export function collectAnswers(doc) {
     if (PLACEHOLDER.test(v)) v = '';
     push(d, v);
   });
-  doc.querySelectorAll('button[data-lesson-answer][aria-pressed=true]').forEach((button) => push(button, clean(button.textContent)));
+  doc.querySelectorAll('button[data-lesson-answer][aria-pressed=true], button.choice[aria-pressed=true], button.option[aria-pressed=true]').forEach((button) => push(button, clean(button.textContent)));
+  doc.querySelectorAll('input[type=checkbox]').forEach((input) => {
+    if (input.checked) push(input, clean((input.closest('label') || input.parentElement).textContent) || input.value);
+  });
   return out;
 }
 
@@ -291,6 +294,9 @@ export function createTracker(iframe, { onChange = () => {}, studentName = '', a
     };
     const onInput = (e) => { if (!isStory(e)) { markActive(); emit('answers'); } };
     doc.addEventListener('click', onClick, true);
+    doc.addEventListener('click', (e) => {
+      if (!isStory(e) && e.target.closest?.('.choice, .option, .slot, .chip, [aria-pressed], [data-lesson-edit], [data-value], button[id^=reset], #again')) emit('answers');
+    });
     doc.addEventListener('change', onInput, true);
     doc.addEventListener('input', onInput, true);
     doc.addEventListener('keydown', (e) => { if (!isStory(e)) markActive(); }, true);
